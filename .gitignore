@@ -1,0 +1,6 @@
+# macOS
+.DS_Store
+
+# n8n local env files
+.env
+credentials.json

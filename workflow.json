@@ -1,0 +1,518 @@
+{
+  "name": "Competitors Analysis - Perplexity Pro API Integration",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        128
+      ],
+      "id": "8ddb209d-52b2-4e82-bbcc-aad0000db173",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Código para nodo \"Code\" (parseo, normalización y consistencia con Google Sheets)\nreturn items.map(item => {\n  const now = new Date().toISOString();\n\n  try {\n    // Función para localizar el contenido del assistant en distintas estructuras posibles\n    const getContent = () => {\n      if (item.json?.choices && item.json.choices[0]?.message?.content) return item.json.choices[0].message.content;\n      if (item.json?.body && item.json.body.choices && item.json.body.choices[0]?.message?.content) return item.json.body.choices[0].message.content;\n      if (item.json?.body && typeof item.json.body === 'string') return item.json.body;\n      if (item.json?.response && typeof item.json.response === 'string') return item.json.response;\n      return JSON.stringify(item.json || {});\n    };\n\n    let content = getContent();\n\n    // Quitar fences y aislar el primer bloque JSON\n    content = content.replace(/```json/g, '').replace(/```/g, '').trim();\n    const firstBrace = content.indexOf('{');\n    const lastBrace = content.lastIndexOf('}');\n    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {\n      content = content.substring(firstBrace, lastBrace + 1);\n    }\n\n    const parsed = JSON.parse(content);\n\n    const ensureArr = v => Array.isArray(v) ? v : (v ? [String(v)] : []);\n\n    // Normalización con columnas fijas que matchean Google Sheets\n    const out = {\n      competitor: parsed.competitor || parsed.name || item.json?.Empresa || 'Unknown',\n      services: ensureArr(parsed.services),\n      recent_news: ensureArr(parsed.recent_news),\n      strengths_vs_us: ensureArr(parsed.strengths_vs_us || parsed.strengths),\n      weaknesses_vs_us: ensureArr(parsed.weaknesses_vs_us || parsed.weaknesses),\n      opportunities: ensureArr(parsed.opportunities),\n      risks: ensureArr(parsed.risks),\n      sources: ensureArr(parsed.sources),\n      error: '',\n      details: '',\n      timestamp: now\n    };\n\n    return { json: out };\n\n  } catch (error) {\n    // Fallback: devolver estructura fija con mensaje de error\n    const out = {\n      competitor: item.json?.Empresa || item.json?.competitor || 'Unknown',\n      services: [],\n      recent_news: [],\n      strengths_vs_us: [],\n      weaknesses_vs_us: [],\n      opportunities: [],\n      risks: [],\n      sources: [],\n      error: 'No se pudo parsear JSON',\n      details: error?.message || String(error),\n      timestamp: new Date().toISOString()\n    };\n    return { json: out };\n  }\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        752,
+        208
+      ],
+      "id": "9a87496c-b9a6-4aa8-b491-a395936ff79c",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        176,
+        128
+      ],
+      "id": "46787292-6a99-4fcf-a7ac-abd86619441a",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1MGAGndtTeed_rErEiUpfJ61ajxfJb0kqcLYr0HzJhHo",
+          "mode": "list",
+          "cachedResultName": "Competitors",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1750610621,
+          "mode": "list",
+          "cachedResultName": "Analysis_results",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "competitor": "={{ $json.competitor }}",
+            "services": "={{ $json.services }}",
+            "recent_news": "={{ $json.recent_news }}",
+            "strengths_vs_us": "={{ $json.strengths_vs_us }}",
+            "weaknesses_vs_us": "={{ $json.weaknesses_vs_us }}",
+            "opportunities": "={{ $json.opportunities }}",
+            "risks": "={{ $json.risks }}",
+            "sources": "={{ $json.sources }}",
+            "error": "={{ $json.error }}",
+            "details": "={{ $json.details }}",
+            "timestamp": "={{ $json.timestamp }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "competitor",
+              "displayName": "competitor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "services",
+              "displayName": "services",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recent_news",
+              "displayName": "recent_news",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "strengths_vs_us",
+              "displayName": "strengths_vs_us",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "weaknesses_vs_us",
+              "displayName": "weaknesses_vs_us",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "opportunities",
+              "displayName": "opportunities",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "risks",
+              "displayName": "risks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sources",
+              "displayName": "sources",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "error",
+              "displayName": "error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        976,
+        208
+      ],
+      "id": "2dc8247d-1f60-4107-86b0-40a4a28f9a6f",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VdcpFqUGffFfv2Nr",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Convertir todos los items en un texto estructurado\nlet text = 'Competitors Analysis Report:\\n\\n';\n\nitems.forEach(item => {\n  text += `Competitor: ${item.json.competitor}\\n`;\n  text += `Services: ${item.json.services.join(', ')}\\n`;\n  text += `Strengths vs Us: ${item.json.strengths_vs_us.join('; ')}\\n`;\n  text += `Weaknesses vs Us: ${item.json.weaknesses_vs_us.join('; ')}\\n`;\n  text += `Opportunities: ${item.json.opportunities.join('; ')}\\n`;\n  text += `Risks: ${item.json.risks.join('; ')}\\n`;\n  text += `Recent News: ${item.json.recent_news.join('; ')}\\n`;\n  text += `Sources: ${item.json.sources.join(', ')}\\n`;\n  text += '\\n---\\n\\n';\n});\n\nreturn [{ json: { consolidated_text: text } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -64
+      ],
+      "id": "aae7a746-6246-4c4c-95e2-8cc277ad8775",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-lite-preview-06-17",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-lite-preview-06-17"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Act as a strategic competitive intelligence analyst. Your task is to generate a detailed report in HTML format about a competitor, using the data you're given.\nThe report must follow this exact fixed template:\nTitle / Introduction: Competitor name, current date, and a short context paragraph.\nServices: Bullet list of services offered by the competitor.\nSWOT Comparison:\nStrengths vs us: Bullet list.\nWeaknesses vs us: Bullet list.\nOpportunities: Bullet list.\nRisks: Bullet list.\nRecent News: A maximum of 5 key bullet points about recent news.\nSources: A list of the URLs used for the information.\nExecutive Summary: A brief paragraph that synthesizes the comparison and provides strategic recommendations.\nAdditional Instructions:\nThe output must be strictly in HTML. Do not include extra text, explanations, or code blocks.\nAlways maintain the structure of the template, even if some sections are empty.\nThe current date is provided by the variable {{ $now }}.\n\nText to analyze: \n{{ $json.consolidated_text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        624,
+        -64
+      ],
+      "id": "ab0ef95d-2371-4041-a3f8-c61b37f366e4",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xKb8gLgRXs8w6Cit",
+          "name": "Google Gemini(PaLM) Api account test crewAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6912a79d-cfcb-40f5-b52a-fdf1db7ee387",
+              "name": "company",
+              "value": "YOUR_COMPANY_NAME",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -272,
+        128
+      ],
+      "id": "27788b46-b4c6-4e1e-aaf0-4c2a1dabcc33",
+      "name": "Set our company name",
+      "retryOnFail": false,
+      "notesInFlow": false,
+      "notes": "Set our company name"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1MGAGndtTeed_rErEiUpfJ61ajxfJb0kqcLYr0HzJhHo",
+          "mode": "list",
+          "cachedResultName": "Competitors",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -48,
+        128
+      ],
+      "id": "f35a416a-9229-4c15-abeb-16f2b38d7beb",
+      "name": "Get competitors",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VdcpFqUGffFfv2Nr",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.perplexity.ai/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_PERPLEXITY_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"sonar-pro\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Act as a competitive intelligence researcher.\\nCompare the competitor \\\"{{ $json.Competitors }}\\\" against our company \\\"{{ $('Set our company name').item.json.company }}\\\". Return JSON:\\n{\\n  \\\"competitor\\\": \\\"string\\\",\\n  \\\"services\\\": [\\\"string\\\"],\\n  \\\"recent_news\\\": [\\\"string\\\"],\\n  \\\"strengths_vs_us\\\": [\\\"string\\\"],\\n  \\\"weaknesses_vs_us\\\": [\\\"string\\\"],\\n  \\\"opportunities\\\": [\\\"string\\\"],\\n  \\\"risks\\\": [\\\"string\\\"],\\n  \\\"sources\\\": [\\\"string (URLs only)\\\"]\\n}\\nGuidelines:\\n- Strictly JSON, no extra text\\n- 2–5 items per array\\n- Focus on last 12 months, today is {{ $now }}.\\n- Always frame strengths/weaknesses as relative to {{ $('Set our company name').item.json.company }}.\"\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        528,
+        208
+      ],
+      "id": "fd70e2a8-596e-48c4-ba69-acb0e79d5c72",
+      "name": "Search and analyze with Perplexity"
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL",
+        "subject": "Competitor Analysis",
+        "message": "={{ $json.content.parts[0].text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        976,
+        -64
+      ],
+      "id": "f0157ea9-2d75-4020-aa74-04ed006eacd9",
+      "name": "Send report",
+      "webhookId": "c8f15c04-2652-4479-8327-bdd01a2090fb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YdSf6Vnl3PbNtH0j",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set our company name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search and analyze with Perplexity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set our company name": {
+      "main": [
+        [
+          {
+            "node": "Get competitors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get competitors": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search and analyze with Perplexity": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c56ac677-c992-49b5-9b4e-382581dd3439",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5f7e883cbeb004f5743c68fe6d75a25800934af27af0ca0511cbab1ee24928a3"
+  },
+  "id": "JmlPa9PHAnmoxCrp",
+  "tags": [
+    {
+      "createdAt": "2025-09-14T18:59:59.015Z",
+      "updatedAt": "2025-09-14T18:59:59.015Z",
+      "id": "26uxnzVV1kkdlhWL",
+      "name": "Perplexity"
+    },
+    {
+      "name": "Competitor",
+      "id": "si81q8fbO47J0YOm",
+      "createdAt": "2025-09-16T16:54:57.308Z",
+      "updatedAt": "2025-09-16T16:54:57.308Z"
+    },
+    {
+      "name": "Analysis",
+      "id": "R64A22bJ6TmT9a9j",
+      "createdAt": "2025-09-16T16:54:59.154Z",
+      "updatedAt": "2025-09-16T16:54:59.154Z"
+    },
+    {
+      "name": "Research",
+      "id": "QMBfiU4M6hjFL98C",
+      "createdAt": "2025-09-16T16:55:00.732Z",
+      "updatedAt": "2025-09-16T16:55:00.732Z"
+    },
+    {
+      "createdAt": "2025-06-09T17:02:45.379Z",
+      "updatedAt": "2025-06-09T17:02:45.379Z",
+      "id": "No9km4QDalVVmxKu",
+      "name": "Gemini"
+    },
+    {
+      "name": "Email",
+      "id": "vvn8yjPrz1K4jB7b",
+      "createdAt": "2025-09-16T16:55:16.660Z",
+      "updatedAt": "2025-09-16T16:55:16.660Z"
+    }
+  ]
+}
